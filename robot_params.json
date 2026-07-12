@@ -1,0 +1,43 @@
+{
+  "physical": {
+    "mass_kg": 0.35,
+    "wheel_radius_m": 0.033,
+    "center_of_mass_height_m": 0.06,
+    "v_ref_volts": 7.4,
+    "v_max_volts": 8.4,
+    "v_min_volts": 6.0,
+    "motor_deadzone_pwm": 4
+  },
+  "timing": {
+    "control_loop_hz": 200,
+    "speed_loop_divider": 8,
+    "telemetry_rate_hz": 10,
+    "boot_kickup_delay_ms": 1500
+  },
+  "balance_pid": {
+    "kp_balance": 55.0,
+    "ki_balance": 0.0,
+    "kd_balance": 0.80,
+    "target_angle_deg": -1.15,
+    "dead_band_deg": 0.1,
+    "gyro_bypass_dps": 60.0
+  },
+  "speed_pi": {
+    "kp_speed": 10.0,
+    "ki_speed": 0.26,
+    "speed_scale": 1.0,
+    "speed_deadband": 0.0,
+    "speed_ema_alpha": 0.30,
+    "integral_decay": 1.0,
+    "integral_clamp": 3000.0,
+    "speed_loop_enabled": true
+  },
+  "yaw_pd": {
+    "kp_turn": 2.5,
+    "kd_turn": 0.5
+  },
+  "safety": {
+    "max_tilt_deg": 25.0,
+    "max_pwm": 255
+  }
+}

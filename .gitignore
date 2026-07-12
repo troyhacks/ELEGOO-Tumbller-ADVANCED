@@ -1,0 +1,37 @@
+# PlatformIO & Embedded Development
+firmware/platformio/.pio/
+firmware/platformio/.clang_complete
+firmware/platformio/.gcc-flags.json
+firmware/platformio/.vscode/
+.vscode/
+
+# Python Cache & Virtual Environments
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.venv/
+venv/
+env/
+
+# Telemetry, Logs & Diagnostic Artifacts
+telemetry/logs/log
+telemetry/logs/log_motor
+telemetry/logs/log_origin
+telemetry/plots/*.png
+sysid_result.png
+voltage_gain_schedule.png
+telemetry_plot.png
+
+# Backup & Temporary files
+*_orig.*
+*_backup*
+.antigravityignore
+
+# Operating System Files
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+.DS_Store
