@@ -34,6 +34,9 @@ telemetry_plot.png
 *_backup*
 .antigravityignore
 
+# Local working notes (not part of the repo)
+STATE.md
+
 # Operating System Files
 Thumbs.db
 ehthumbs.db
