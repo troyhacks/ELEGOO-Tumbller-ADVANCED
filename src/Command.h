@@ -58,12 +58,27 @@ void keyInit()
   enableInterrupt(KEY_MODE, keyValue, FALLING);
 }
 
+// The app's command set. Every byte the official app can send is one of
+// these. Anything else arriving on the serial link - free text typed into
+// the DIY page's console, a stray CR/LF, a mis-set button Message - is not
+// a command and must not be handed to keyEventHandle(). The stock parser
+// used to assign any byte to key_value, so typing "hello" drove the car
+// (the 'l' is turn left). Dropping the byte is a fix, not an enhancement:
+// no known command changes behaviour.
+bool isCommandKey(char c)
+{
+  return c == 'f' || c == 'b' || c == 'l' || c == 'i' || c == 's' ||
+         c == '0' || c == '1' || c == '2' || c == '3' || c == '4' ||
+         c == '5' || c == '6' || c == '7' || c == '8' || c == '9' ||
+         c == '*' || c == '#';
+}
+
 bool getBluetoothData()
 {
   if (Serial.available())
   {
     char c = Serial.read();
-    if (c != '\0' && c != '\n')
+    if (isCommandKey(c))
     {
       key_value = c;
       if (c == 'f' || c == 'b' || c == 'l' || c == 'i')
@@ -74,13 +89,7 @@ bool getBluetoothData()
       {
         function_mode = IDLE;
       }
-      if (key_value == 'f' || key_value == 'b' || key_value == 'l' || key_value == 'i' || key_value == 's' ||
-          key_value == '0' || key_value == '1' || key_value == '2' || key_value == '3' || key_value == '4' ||
-          key_value == '5' || key_value == '6' || key_value == '7' || key_value == '8' || key_value == '9' ||
-          key_value == '*' || key_value == '#')
-      {
-        return true;
-      }
+      return true;
     }
   }
   return false;

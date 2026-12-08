@@ -5,10 +5,6 @@
 .cache/
 compile_commands.json
 .vscode/
-firmware/platformio/.pio/
-firmware/platformio/.clang_complete
-firmware/platformio/.gcc-flags.json
-firmware/platformio/.vscode/
 
 # Python Cache & Virtual Environments
 __pycache__/
@@ -21,10 +17,11 @@ venv/
 env/
 
 # Telemetry, Logs & Diagnostic Artifacts
-telemetry/logs/log
-telemetry/logs/log_motor
-telemetry/logs/log_origin
-telemetry/plots/*.png
+# Written by the parked tools in archive/tools/, whose ROOT_DIR is archive/.
+archive/telemetry/logs/log
+archive/telemetry/logs/log_motor
+archive/telemetry/logs/log_origin
+archive/telemetry/plots/*.png
 sysid_result.png
 voltage_gain_schedule.png
 telemetry_plot.png
