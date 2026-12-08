@@ -41,6 +41,10 @@ The split between `src/` and `lib/` exists so a future chipset can exclude
 AVR-only libraries (`MsTimer2`, `EnableInterrupt`) with `lib_ignore` in its own
 environment, without disturbing the stock build.
 
+[`docs/functions/MOVEMENT_MODES.md`](docs/functions/MOVEMENT_MODES.md) explains
+how the built-in movement modes work — follow, follow 2, obstacle avoidance and
+manual driving — read off the code, with `file:line` references throughout.
+
 ## The app
 
 The official ELEGOO app drives the car over Bluetooth at 9600 baud with
