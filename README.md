@@ -30,7 +30,7 @@ src/               application logic (main.cpp + the manufacturer's headers)
 lib/               vendored libraries, one directory each
 original_code/     the manufacturer's firmware exactly as ELEGOO ships it
 docs/              manuals, datasheets, lesson code
-tools/             Python analysis helpers
+archive/           the previous "advanced" firmware, parked
 ```
 
 `original_code/Tumbller_Code_20240301/Tumbller` is byte-identical to ELEGOO's
@@ -76,6 +76,17 @@ to appear.
   pin/timer/interrupt mapping, and `lib_ignore` for the AVR-only libraries.
 - **A feature**: a guard in the source, enabled by a build flag, never enabled
   in the stock environment.
+
+## Archive
+
+`archive/` holds the previous "advanced" firmware — its own PlatformIO
+project (`platformio/`), the generated Arduino sketch (`arduino_ide/`), the
+parameter file, the analysis tools and the improvement report. It is parked,
+not deleted, and nothing in `src/` depends on it.
+
+Its experiments are meant to be brought back into the main tree one at a time,
+each behind a build flag, so the stock environment keeps behaving like the
+manufacturer's firmware throughout.
 
 ## Notes
 
