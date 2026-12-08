@@ -414,6 +414,25 @@ def plot_telemetry(parsed_rows, sw_res=None, output_path=OUTPUT_PLOT_PATH):
 # =====================================================================
 # 5. Main Analysis Runner
 # =====================================================================
+def estimate_sample_rate_hz(rows, default=10.0):
+    """Derive the telemetry rate from the sample timestamps.
+
+    The firmware stretches the telemetry interval to fit the UART link
+    capacity (10 Hz at 115200 baud, ~5 Hz at 9600 baud), so a hard-coded
+    rate would mis-scale every frequency estimate.
+    """
+    times = [r['time_ms'] for r in rows if r.get('time_ms') is not None]
+    if len(times) < 3:
+        return default
+    deltas = [times[i + 1] - times[i] for i in range(len(times) - 1)]
+    deltas = [d for d in deltas if d > 0]
+    if not deltas:
+        return default
+    deltas.sort()
+    median = deltas[len(deltas) // 2]
+    return 1000.0 / median
+
+
 if __name__ == "__main__":
     print("=" * 65)
     print("  Tumbller V1.1 Telemetry & Sliding-Window FFT Analyzer")
@@ -421,9 +440,11 @@ if __name__ == "__main__":
 
     rows = parse_log(LOG_PATH)
     t_samples = [r for r in rows if r['type'] == 'T']
+    sample_rate_hz = estimate_sample_rate_hz(t_samples)
     print(f"\n[Log Data Summary]")
     print(f"Total Log Records Parsed: {len(rows)}")
     print(f"Telemetry 'T|' Samples:   {len(t_samples)}")
+    print(f"Telemetry Sample Rate:    {sample_rate_hz:.2f} Hz (derived from timestamps)")
 
     sw_res = None
     if t_samples:
@@ -434,7 +455,7 @@ if __name__ == "__main__":
         print(f"Angle Metrics: Avg = {avg_ang:.2f}°, Min = {min_ang:.2f}°, Max = {max_ang:.2f}°")
 
         # High-Frequency Wobble Burst Detection
-        wobble_events = analyze_wobble_bursts(t_samples, sample_rate_hz=10.0)
+        wobble_events = analyze_wobble_bursts(t_samples, sample_rate_hz=sample_rate_hz)
         if wobble_events:
             print(f"\n[High-Frequency Wobble & Chatter Burst Detection] (Total Events: {len(wobble_events)})")
             for idx, wb in enumerate(wobble_events, start=1):

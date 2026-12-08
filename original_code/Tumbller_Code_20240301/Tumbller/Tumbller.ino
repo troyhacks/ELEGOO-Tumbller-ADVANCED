@@ -328,7 +328,7 @@ void keyEventHandle()
 void setup()
 {
 
-  Serial.begin(115200);
+  Serial.begin(9600);
   ultrasonicInit();
   keyInit();
   rgb.initialize();
@@ -348,23 +348,10 @@ void loop()
   checkObstacle();
   rgb.blink(100);
   static unsigned long print_time;
-  if (millis() - print_time > 40)
+  if (millis() - print_time > 100)
   {
     print_time = millis();
-    // T| t:12345 Ang:-1.26 V3:[1216,928,15872] u:-67.00 spd:-0.76 Tu:0.90 sFilt:12.3 sInt:100.5
-    Serial.print("T| t:");
-    Serial.print(millis());
-    Serial.print(" Ang:");
-    Serial.print(kalmanfilter.angle, 2);
-    Serial.print(" V3:[");
-    Serial.print(ax); Serial.print(",");
-    Serial.print(ay); Serial.print(",");
-    Serial.print(az); Serial.print("]");
-    Serial.print(" u:"); Serial.print(balance_control_output_global, 2);
-    Serial.print(" spd:"); Serial.print(speed_control_output, 2);
-    Serial.print(" Tu:"); Serial.print(rotation_control_output, 2);
-    Serial.print(" sFilt:"); Serial.print(speed_filter, 2);
-    Serial.print(" sInt:"); Serial.println(car_speed_integeral, 2);
+    Serial.println(kalmanfilter.angle);
   }
   static unsigned long start_time;
   if (millis() - start_time < 10)

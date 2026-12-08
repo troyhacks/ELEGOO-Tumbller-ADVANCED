@@ -1,3 +1,4 @@
+#ifdef RUN_CALIB_DEBUG
 #include <Arduino.h>
 #include "CalibDebug.h"
 #include "IMU.h"
@@ -111,3 +112,5 @@ void loopCalibDebug() {
         }
     }
 }
+
+#endif  // RUN_CALIB_DEBUG

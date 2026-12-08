@@ -43,7 +43,7 @@ public:
   void startAutoTune();
   bool runAutoTune(float current_angle, int &out_pwm, PIDParameters &out_params);
 
-  void printTelemetry(float current_angle, float ax, float ay, float az, float balance_pwm);
+  void printTelemetry(Print &out, float current_angle, float ax, float ay, float az, float balance_pwm);
 
 private:
   PIDParameters params;
@@ -53,6 +53,10 @@ private:
   int speed_loop_counter;
   float accumulated_raw_speed;
   float speed_pwm_output;
+
+  // Ramped speed setpoint. The commanded target is approached gradually so a
+  // new command does not produce a full-scale PWM step in the balance loop.
+  float ramped_speed_target;
 
   float speed_output;
   float turn_output;

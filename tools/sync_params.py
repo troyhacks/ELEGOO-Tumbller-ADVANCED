@@ -11,9 +11,30 @@ from pathlib import Path
 ROOT_DIR = Path(__file__).resolve().parent.parent
 JSON_PATH = ROOT_DIR / "robot_params.json"
 PIO_HEADER_PATH = ROOT_DIR / "firmware" / "platformio" / "include" / "RobotParams.h"
-SKETCH_NAME = ROOT_DIR.name.replace(" ", "_")
-INO_DIR = ROOT_DIR / "firmware" / "arduino_ide" / SKETCH_NAME
+
+
+def find_sketch_dir() -> Path:
+    """Resolve firmware/arduino_ide/<sketch> without hard-coding its name.
+
+    Deriving the name from the repository folder name silently breaks when
+    the repository is cloned under a different name, so prefer the sketch
+    directory that actually exists on disk.
+    """
+    base = ROOT_DIR / "firmware" / "arduino_ide"
+    candidates = sorted(p for p in base.iterdir() if p.is_dir()) if base.is_dir() else []
+    if len(candidates) == 1:
+        return candidates[0]
+    return base / ROOT_DIR.name.replace(" ", "_")
+
+
+INO_DIR = find_sketch_dir()
 INO_HEADER_PATH = INO_DIR / "RobotParams.h"
+
+def _f(value) -> str:
+    """Format a value as a valid C++ float literal ("200" -> "200.0")."""
+    text = repr(float(value))
+    return text if ("." in text or "e" in text or "E" in text) else text + ".0"
+
 
 def generate_cpp_header(data: dict) -> str:
     phys = data.get("physical", {})
@@ -22,6 +43,7 @@ def generate_cpp_header(data: dict) -> str:
     spd = data.get("speed_pi", {})
     yaw = data.get("yaw_pd", {})
     safe = data.get("safety", {})
+    app = data.get("app_control", {})
 
     bool_str = lambda val: "true" if val else "false"
 
@@ -40,12 +62,12 @@ def generate_cpp_header(data: dict) -> str:
 
 namespace RobotParams {{
     // ---- Physical Parameters ----
-    constexpr float MASS_KG = {phys.get("mass_kg", 0.35)}f;
-    constexpr float WHEEL_RADIUS_M = {phys.get("wheel_radius_m", 0.033)}f;
-    constexpr float CENTER_OF_MASS_HEIGHT_M = {phys.get("center_of_mass_height_m", 0.06)}f;
-    constexpr float V_REF_VOLTS = {phys.get("v_ref_volts", 7.4)}f;
-    constexpr float V_MAX_VOLTS = {phys.get("v_max_volts", 8.4)}f;
-    constexpr float V_MIN_VOLTS = {phys.get("v_min_volts", 6.0)}f;
+    constexpr float MASS_KG = {_f(phys.get("mass_kg", 0.35))}f;
+    constexpr float WHEEL_RADIUS_M = {_f(phys.get("wheel_radius_m", 0.033))}f;
+    constexpr float CENTER_OF_MASS_HEIGHT_M = {_f(phys.get("center_of_mass_height_m", 0.06))}f;
+    constexpr float V_REF_VOLTS = {_f(phys.get("v_ref_volts", 7.4))}f;
+    constexpr float V_MAX_VOLTS = {_f(phys.get("v_max_volts", 8.4))}f;
+    constexpr float V_MIN_VOLTS = {_f(phys.get("v_min_volts", 6.0))}f;
     constexpr int MOTOR_DEADZONE_PWM = {phys.get("motor_deadzone_pwm", 4)};
 
     // ---- Loop Timing & Frequencies ----
@@ -57,29 +79,45 @@ namespace RobotParams {{
     constexpr unsigned long BOOT_KICKUP_DELAY_MS = {tm.get("boot_kickup_delay_ms", 1500)}UL;
 
     // ---- Inner Balance PD Loop ----
-    constexpr float KP_BALANCE = {bal.get("kp_balance", 55.0)}f;
-    constexpr float KI_BALANCE = {bal.get("ki_balance", 0.0)}f;
-    constexpr float KD_BALANCE = {bal.get("kd_balance", 1.10)}f;
-    constexpr float TARGET_ANGLE_DEG = {bal.get("target_angle_deg", -1.15)}f;
-    constexpr float DEAD_BAND_DEG = {bal.get("dead_band_deg", 0.5)}f;
-    constexpr float GYRO_BYPASS_DPS = {bal.get("gyro_bypass_dps", 60.0)}f;
+    constexpr float KP_BALANCE = {_f(bal.get("kp_balance", 55.0))}f;
+    constexpr float KI_BALANCE = {_f(bal.get("ki_balance", 0.0))}f;
+    constexpr float KD_BALANCE = {_f(bal.get("kd_balance", 1.10))}f;
+    constexpr float TARGET_ANGLE_DEG = {_f(bal.get("target_angle_deg", -1.15))}f;
+    constexpr float DEAD_BAND_DEG = {_f(bal.get("dead_band_deg", 0.5))}f;
+    constexpr float GYRO_BYPASS_DPS = {_f(bal.get("gyro_bypass_dps", 60.0))}f;
 
     // ---- Outer Speed PI Loop ----
-    constexpr float KP_SPEED = {spd.get("kp_speed", 10.0)}f;
-    constexpr float KI_SPEED = {spd.get("ki_speed", 0.26)}f;
-    constexpr float SPEED_SCALE = {spd.get("speed_scale", 1.0)}f;
-    constexpr float SPEED_DEADBAND = {spd.get("speed_deadband", 0.05)}f;
-    constexpr float SPEED_EMA_ALPHA = {spd.get("speed_ema_alpha", 0.30)}f;
-    constexpr float INTEGRAL_DECAY = {spd.get("integral_decay", 0.99)}f;
-    constexpr float INTEGRAL_CLAMP = {spd.get("integral_clamp", 3000.0)}f;
+    constexpr float KP_SPEED = {_f(spd.get("kp_speed", 10.0))}f;
+    constexpr float KI_SPEED = {_f(spd.get("ki_speed", 0.26))}f;
+    constexpr float SPEED_SCALE = {_f(spd.get("speed_scale", 1.0))}f;
+    constexpr float SPEED_DEADBAND = {_f(spd.get("speed_deadband", 0.05))}f;
+    constexpr float SPEED_EMA_ALPHA = {_f(spd.get("speed_ema_alpha", 0.30))}f;
+    constexpr float INTEGRAL_DECAY = {_f(spd.get("integral_decay", 0.99))}f;
+    constexpr float INTEGRAL_CLAMP = {_f(spd.get("integral_clamp", 3000.0))}f;
     constexpr bool SPEED_LOOP_ENABLED = {bool_str(spd.get("speed_loop_enabled", True))};
+    // Maximum speed-setpoint change per speed-loop update (25Hz). Ramping the
+    // setpoint keeps a new command from slamming the balance loop with a
+    // full-scale step.
+    constexpr float SPEED_SETPOINT_RATE = {_f(spd.get("speed_setpoint_rate", 8.0))}f;
+    // The outer speed loop may never take the whole drive - the inner balance
+    // loop needs authority to stay upright.
+    constexpr float MAX_SPEED_PWM = {_f(spd.get("max_speed_pwm", 200.0))}f;
+    // Sign of the speed feedback. +1 keeps the manufacturer's layout. Set it
+    // to -1 if the robot drives the wrong way for a given command.
+    constexpr float SPEED_FEEDBACK_SIGN = {_f(spd.get("speed_feedback_sign", 1.0))}f;
 
     // ---- Yaw PD Loop ----
-    constexpr float KP_TURN = {yaw.get("kp_turn", 2.5)}f;
-    constexpr float KD_TURN = {yaw.get("kd_turn", 0.5)}f;
+    constexpr float KP_TURN = {_f(yaw.get("kp_turn", 2.5))}f;
+    constexpr float KD_TURN = {_f(yaw.get("kd_turn", 0.5))}f;
+
+    // ---- Bluetooth App Control ----
+    // The phone app drives the robot harder than the keyboard did (the
+    // manufacturer used 80 for the app against 40 for the manual controls).
+    constexpr int BT_SPEED = {app.get("bt_speed", 80)};
+    constexpr int BT_TURN = {app.get("bt_turn", 80)};
 
     // ---- Safety & Output ----
-    constexpr float MAX_TILT_DEG = {safe.get("max_tilt_deg", 25.0)}f;
+    constexpr float MAX_TILT_DEG = {_f(safe.get("max_tilt_deg", 25.0))}f;
     constexpr int MAX_PWM = {safe.get("max_pwm", 255)};
 }}
 

@@ -1,9 +1,14 @@
 # PlatformIO & Embedded Development
+.pio/
+.clang_complete
+.gcc-flags.json
+.cache/
+compile_commands.json
+.vscode/
 firmware/platformio/.pio/
 firmware/platformio/.clang_complete
 firmware/platformio/.gcc-flags.json
 firmware/platformio/.vscode/
-.vscode/
 
 # Python Cache & Virtual Environments
 __pycache__/

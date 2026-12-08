@@ -54,26 +54,31 @@ def load_default_params():
 # =====================================================================
 class CascadePIDController:
     """Production Cascade PID Controller matching C++ implementation."""
-    def __init__(self, kp_bal=None, kd_bal=None, kp_spd=None, ki_spd=None, target_angle=None, speed_scale=None, integral_decay=None):
+    def __init__(self, kp_bal=None, kd_bal=None, kp_spd=None, ki_spd=None, target_angle=None, speed_scale=None, integral_decay=None, speed_target=0.0):
         defaults = load_default_params()
-        
+
         self.kp_bal = kp_bal if kp_bal is not None else (defaults["balance_pid"]["kp_balance"] if defaults else 55.0)
         self.kd_bal = kd_bal if kd_bal is not None else (defaults["balance_pid"]["kd_balance"] if defaults else 1.10)
         self.kp_spd = kp_spd if kp_spd is not None else (defaults["speed_pi"]["kp_speed"] if defaults else 10.0)
         self.ki_spd = ki_spd if ki_spd is not None else (defaults["speed_pi"]["ki_speed"] if defaults else 0.26)
         self.target_angle = target_angle if target_angle is not None else (defaults["balance_pid"]["target_angle_deg"] if defaults else -1.15)
         self.dead_band_deg = defaults["balance_pid"]["dead_band_deg"] if defaults else 0.5
-        
+
         self.speed_scale = speed_scale if speed_scale is not None else (defaults["speed_pi"]["speed_scale"] if defaults else 1.0)
         self.integral_decay = integral_decay if integral_decay is not None else 0.99
         self.speed_deadband = defaults["speed_pi"]["speed_deadband"] if defaults else 0.05
+        self.speed_setpoint_rate = defaults["speed_pi"].get("speed_setpoint_rate", 8.0) if defaults else 8.0
+        self.max_speed_pwm = defaults["speed_pi"].get("max_speed_pwm", 200.0) if defaults else 200.0
 
+        self.speed_target = speed_target
+        self.ramped_speed_target = 0.0
         self.speed_filter = 0.0
         self.speed_integral = 0.0
 
     def reset(self):
         self.speed_filter = 0.0
         self.speed_integral = 0.0
+        self.ramped_speed_target = 0.0
 
     def compute(self, current_angle_deg, gyro_x_degs, encoder_speed=0.0):
         # Outer Speed Loop (25Hz decoupled from 200Hz)
@@ -92,18 +97,31 @@ class CascadePIDController:
 
             # 25Hz EMA Filter (0.7 / 0.3)
             self.speed_filter = (self.speed_filter * 0.7) + (raw_speed * 0.3)
-            
+
             # Apply Deadband
             if abs(self.speed_filter) < self.speed_deadband:
                 self.speed_filter = 0.0
 
+            # Ramped setpoint (matches the firmware): a new command must not
+            # slam the loop with a full-scale step.
+            step = self.speed_setpoint_rate
+            delta = self.speed_target - self.ramped_speed_target
+            delta = max(-step, min(step, delta))
+            self.ramped_speed_target += delta
+
             # Integral with exactly 0.99 decay
-            speed_err = self.speed_filter - 0.0
+            speed_err = self.speed_filter - self.ramped_speed_target
             self.speed_integral = (self.speed_integral * self.integral_decay) + speed_err
             self.speed_integral = np.clip(self.speed_integral, -3000, 3000)
 
-            # PI Output
-            self.speed_pwm = (self.kp_spd * speed_err) + (self.ki_spd * self.speed_integral)
+            # PI Output - the P term acts on the MEASURED speed, the target only
+            # enters through the integral (manufacturer layout). Putting the
+            # target into the P term as well adds a constant -kp*target
+            # offset that saturates the drive and starves the balance loop.
+            self.speed_pwm = (self.kp_spd * self.speed_filter) + (self.ki_spd * self.speed_integral)
+
+            # The outer loop may never take the whole drive.
+            self.speed_pwm = max(-self.max_speed_pwm, min(self.max_speed_pwm, self.speed_pwm))
 
         # 2. Balance PD Loop
         angle_err = current_angle_deg - self.target_angle

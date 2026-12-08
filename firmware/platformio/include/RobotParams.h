@@ -41,10 +41,26 @@ namespace RobotParams {
     constexpr float INTEGRAL_DECAY = 1.0f;
     constexpr float INTEGRAL_CLAMP = 3000.0f;
     constexpr bool SPEED_LOOP_ENABLED = true;
+    // Maximum speed-setpoint change per speed-loop update (25Hz). Ramping the
+    // setpoint keeps a new command from slamming the balance loop with a
+    // full-scale step.
+    constexpr float SPEED_SETPOINT_RATE = 8.0f;
+    // The outer speed loop may never take the whole drive - the inner balance
+    // loop needs authority to stay upright.
+    constexpr float MAX_SPEED_PWM = 200.0f;
+    // Sign of the speed feedback. +1 keeps the manufacturer's layout. Set it
+    // to -1 if the robot drives the wrong way for a given command.
+    constexpr float SPEED_FEEDBACK_SIGN = 1.0f;
 
     // ---- Yaw PD Loop ----
     constexpr float KP_TURN = 2.5f;
     constexpr float KD_TURN = 0.5f;
+
+    // ---- Bluetooth App Control ----
+    // The phone app drives the robot harder than the keyboard did (the
+    // manufacturer used 80 for the app against 40 for the manual controls).
+    constexpr int BT_SPEED = 80;
+    constexpr int BT_TURN = 80;
 
     // ---- Safety & Output ----
     constexpr float MAX_TILT_DEG = 25.0f;

@@ -33,18 +33,30 @@ public:
     void setRGBOff();
     void updateRGBBlink();
 
+    // Brightness control (the app's 6/7/8/9 buttons).
+    void setRGBBrightness(uint8_t brightness);
+    uint8_t getRGBBrightness() const { return rgb_brightness; }
+
 private:
     Adafruit_NeoPixel rgb_pixels;
-    
+
     unsigned long last_voltage_time;
     unsigned long last_ultrasonic_time;
     unsigned long last_ir_time;
-    
+
     float battery_voltage;
     bool low_battery;
 
     uint8_t ir_left_counter;
     uint8_t ir_right_counter;
+
+    uint8_t rgb_brightness;
+
+    // [C2] Non-blocking ultrasonic state machine
+    enum UltraState { ULTRA_IDLE, ULTRA_WAIT_ECHO };
+    UltraState ultra_state;
+    unsigned long ultra_trigger_us;
+    float last_distance;
 };
 
 #endif // SENSORS_H

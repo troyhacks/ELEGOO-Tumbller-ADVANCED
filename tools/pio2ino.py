@@ -11,28 +11,56 @@ import shutil
 from pathlib import Path
 
 def read_ini_libs(ini_path: Path) -> list[str]:
+    """Collect the lib_deps entries of the first [env:] section."""
     libs = []
     if not ini_path.exists():
         return libs
     in_env = False
+    collecting = False
     for line in ini_path.read_text(encoding="utf-8").splitlines():
         stripped = line.strip()
         if stripped.startswith("[env:"):
             in_env = True
-        if in_env and stripped.startswith("lib_deps"):
-            # collect multiline values
-            parts = stripped.split("=", 1)
-            if len(parts) > 1:
-                libs.extend([p.strip() for p in parts[1].split("\n") if p.strip()])
-        elif in_env and stripped and not stripped.startswith("#") and "=" in stripped and "lib_deps" not in stripped:
-            pass  # other keys, ignore
+            collecting = False
+            continue
+        if not in_env or not stripped or stripped.startswith("#"):
+            continue
+        if stripped.startswith("lib_deps"):
+            value = stripped.split("=", 1)[1] if "=" in stripped else ""
+            if value.strip():
+                libs.append(value.strip())
+                collecting = False
+            else:
+                # Multiline form: the entries are on the following lines.
+                collecting = True
+            continue
+        if collecting:
+            libs.append(stripped)
+            collecting = False
     return libs
 
-def convert(project_root: Path, sketch_name: str):
+
+def resolve_sketch_dir(project_root: Path, sketch_name: str | None) -> Path:
+    """Resolve firmware/arduino_ide/<sketch>.
+
+    Deriving the sketch name from the repository folder name silently breaks
+    when the repository is cloned under a different name, so prefer the sketch
+    directory that actually exists on disk.
+    """
+    base = project_root / "firmware" / "arduino_ide"
+    if sketch_name:
+        return base / sketch_name
+    candidates = sorted(p for p in base.iterdir() if p.is_dir()) if base.is_dir() else []
+    if len(candidates) == 1:
+        return candidates[0]
+    return base / project_root.name.replace(" ", "_")
+
+
+def convert(project_root: Path, sketch_name: str | None):
     src_dir     = project_root / "firmware" / "platformio" / "src"
     include_dir = project_root / "firmware" / "platformio" / "include"
     ini_path    = project_root / "firmware" / "platformio" / "platformio.ini"
-    out_dir     = project_root / "firmware" / "arduino_ide" / sketch_name
+    out_dir     = resolve_sketch_dir(project_root, sketch_name)
 
     if not src_dir.exists():
         sys.exit(f"[ERROR] src dir not found: {src_dir}")
@@ -50,8 +78,18 @@ def convert(project_root: Path, sketch_name: str):
     out_dir.mkdir(parents=True)
 
     # --- Collect all .h files ---
-    headers = list(include_dir.glob("*.h")) if include_dir.exists() else []
+    # Headers live in include/, but some modules keep their header next to the
+    # source (e.g. CalibDebug.h) - both have to travel with the sketch or the
+    # Arduino IDE cannot resolve the includes.
+    headers = []
+    for folder in (include_dir, src_dir):
+        if folder.exists():
+            headers.extend(sorted(folder.glob("*.h")))
+    seen = set()
     for h in headers:
+        if h.name in seen:
+            continue
+        seen.add(h.name)
         shutil.copy2(h, out_dir / h.name)
         print(f"  [H]   {h.name}")
 
@@ -90,7 +128,7 @@ def convert(project_root: Path, sketch_name: str):
         lines.append(cpp_content(cpp))
         lines.append("\n")
 
-    ino_path = out_dir / f"{sketch_name}.ino"
+    ino_path = out_dir / f"{out_dir.name}.ino"
     ino_path.write_text("".join(lines), encoding="utf-8")
     print(f"  [INO] {ino_path.relative_to(project_root)}")
     print(f"\n[OK] Arduino sketch written to: {out_dir}")
@@ -98,6 +136,7 @@ def convert(project_root: Path, sketch_name: str):
 
 if __name__ == "__main__":
     project_root = Path(sys.argv[1]) if len(sys.argv) > 1 else Path.cwd()
-    sketch_name  = sys.argv[2] if len(sys.argv) > 2 else project_root.name.replace(" ", "_")
-    print(f"Converting: {project_root}  ->  sketch: {sketch_name}")
-    convert(project_root, sketch_name)
+    sketch_name  = sys.argv[2] if len(sys.argv) > 2 else None
+    out_dir = resolve_sketch_dir(project_root, sketch_name)
+    print(f"Converting: {project_root}  ->  sketch: {out_dir.name}")
+    convert(project_root, out_dir.name)

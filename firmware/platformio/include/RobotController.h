@@ -6,6 +6,7 @@
 #include "Motor.h"
 #include "PIDController.h"
 #include "Sensors.h"
+#include "SerialOut.h"
 
 /**
  * ARCHITECTURE SPECIFICATION:
@@ -26,39 +27,17 @@ enum MotionMode {
     MODE_AUTOTUNE,
     MODE_KICKUP,
     MODE_TRANSIENT,
-    MODE_SYSID
+    MODE_SYSID,
+    MODE_BACKUP  // Bounded reverse recovery manoeuvre (app button '4')
 };
 
 enum FunctionMode {
     FUNC_IDLE,
     FUNC_OBSTACLE_AVOIDANCE,
     FUNC_FOLLOW_MODE,
+    FUNC_FOLLOW2_MODE,  // Second follow profile (app button '0')
     FUNC_BLUETOOTH,
     FUNC_DRIVE_TEST  // Gentle Driving Test Mode ('d' command)
-};
-
-class AutoCalibrator {
-public:
-    AutoCalibrator();
-    void reset();
-    // Feeds full 3D gravity vector (ax, ay, az). Returns true when a stable period is committed
-    bool feed(float ax, float ay, float az, float &out_upright_offset_deg, bool &out_is_ready);
-
-private:
-    static const int BUF_SIZE = 10;
-    float hist_x[BUF_SIZE];
-    float hist_y[BUF_SIZE];
-    float hist_z[BUF_SIZE];
-    int idx;
-    int count;
-
-    bool is_ready;
-    unsigned long stable_start_time;
-    
-    float best_offset_deg;
-    float min_variance;
-    float min_range;
-    float filtered_variance;
 };
 
 class RobotController {
@@ -76,7 +55,6 @@ private:
     MotorDriver motors;
     PIDController pid;
     SensorArray sensors;
-    AutoCalibrator calibrator;
 
     PIDParameters pid_params;
     MotionMode motion_mode;
@@ -93,12 +71,28 @@ private:
     // FSM State Variables
     unsigned long drive_test_start_ms;
     int drive_test_step;
-    
+
+    // Duration of the MODE_BACKUP recovery manoeuvre (app button '4')
+    unsigned long backup_duration_ms;
+
+    // Non-blocking output state
+    bool banner_pending;
+    unsigned long telemetry_interval_us;
+    char telemetry_line[128];
+
     int last_left_pwm;
     int last_right_pwm;
 
+    // [C6] Tuned base gains. The voltage compensation is applied ON TOP of
+    // these, so a tuning result is never overwritten by the next control tick.
+    float tuned_kp_balance;
+    float tuned_kd_balance;
+
     void updateFSM();
     void safetyCheck(float angle);
+    void saveTunedGains();
+    unsigned long computeBackupDurationMs();
+    void serviceBanner();
 };
 
 #endif // ROBOT_CONTROLLER_H

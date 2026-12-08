@@ -17,7 +17,7 @@
   "balance_pid": {
     "kp_balance": 55.0,
     "ki_balance": 0.0,
-    "kd_balance": 0.80,
+    "kd_balance": 0.8,
     "target_angle_deg": -1.15,
     "dead_band_deg": 0.1,
     "gyro_bypass_dps": 60.0
@@ -27,10 +27,17 @@
     "ki_speed": 0.26,
     "speed_scale": 1.0,
     "speed_deadband": 0.0,
-    "speed_ema_alpha": 0.30,
+    "speed_ema_alpha": 0.3,
     "integral_decay": 1.0,
     "integral_clamp": 3000.0,
-    "speed_loop_enabled": true
+    "speed_loop_enabled": true,
+    "speed_setpoint_rate": 8.0,
+    "max_speed_pwm": 200.0,
+    "speed_feedback_sign": 1.0
+  },
+  "app_control": {
+    "bt_speed": 80,
+    "bt_turn": 80
   },
   "yaw_pd": {
     "kp_turn": 2.5,

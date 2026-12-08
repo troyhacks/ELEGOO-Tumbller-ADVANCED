@@ -9,6 +9,22 @@
  * Rationale: Standardizing IO pins to eliminate ad-hoc magic numbers across modules.
  */
 
+// ---------------------------------------------------------------------------
+// UART BAUD RATE
+// ---------------------------------------------------------------------------
+// The Bluetooth module (DX-BT16) and the USB CH340 bridge share the very same
+// UART pins (D0 = RXD, D1 = TXD), so a single baud rate serves both links and
+// the serial monitor has to be opened at the same rate.
+//
+// The DX-BT16 ships at 9600 baud - that is also what the vendor's own
+// Bluetooth lesson firmware uses. Override with -DSERIAL_BAUD=<rate> in
+// platformio.ini if your module has been re-configured (the module accepts
+// 1200/2400/4800/9600/19200/38400/57600/115200).
+// ---------------------------------------------------------------------------
+#ifndef SERIAL_BAUD
+#define SERIAL_BAUD 9600
+#endif
+
 // Battery Voltage Measurement Pin (Internal 1.1V Ref)
 #define PIN_VOL_MEASURE     A2
 

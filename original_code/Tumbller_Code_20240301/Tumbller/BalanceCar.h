@@ -43,7 +43,6 @@ int setting_car_speed = 0;
 int setting_turn_speed = 0;
 double pwm_left = 0;
 double pwm_right = 0;
-double balance_control_output_global = 0;
 float kalmanfilter_angle;
 // char balance_angle_min = -27;
 // char balance_angle_max = 27;
@@ -85,8 +84,7 @@ void balanceCar()
   mpu.getMotion6(&ax, &ay, &az, &gx, &gy, &gz);
   kalmanfilter.Angle(ax, ay, az, gx, gy, gz, dt, Q_angle, Q_gyro, R_angle, C_0, K1);
   kalmanfilter_angle = kalmanfilter.angle;
-  balance_control_output_global = kp_balance * (kalmanfilter_angle - angle_zero) + kd_balance * (kalmanfilter.Gyro_x - angular_velocity_zero);
-  double balance_control_output = balance_control_output_global;
+  double balance_control_output = kp_balance * (kalmanfilter_angle - angle_zero) + kd_balance * (kalmanfilter.Gyro_x - angular_velocity_zero);
 
   speed_control_period_count++; 
   if (speed_control_period_count >= 8)
